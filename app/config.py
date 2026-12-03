@@ -20,15 +20,9 @@ def load_settings() -> Settings:
     """อ่านค่าจาก env var ถ้าไม่ได้ตั้งไว้จะใช้ค่าเริ่มต้นสำหรับเครื่องนักพัฒนา"""
     log_level = os.getenv("LOG_LEVEL", "INFO").upper()
     if log_level not in LOG_LEVELS:
-        raise ValueError(
-            f"ค่า LOG_LEVEL ไม่ถูกต้อง: '{log_level}' (ค่าที่ยอมรับได้คือ {', '.join(LOG_LEVELS)})"
-        )
-
-    base_url = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
-    database_path = os.getenv("DATABASE_PATH", "links.db")
-
+        raise ValueError(f"LOG_LEVEL ต้องเป็นหนึ่งใน {', '.join(LOG_LEVELS)} แต่ได้ '{log_level}'")
     return Settings(
-        base_url=base_url,
-        database_path=database_path,
+        base_url=os.getenv("BASE_URL", "http://localhost:8000").rstrip("/"),
+        database_path=os.getenv("DATABASE_PATH", "links.db"),
         log_level=log_level,
     )
