@@ -12,23 +12,36 @@ def test_healthz_ok(client):
     assert res.json() == {"status": "ok", "database": "ok"}
 
 
-# TODO 10: test_create_link
-#   POST /api/links ด้วย URL ถูกต้อง ต้องได้ 201, code ยาว 6 ตัว
-#   และ short_url เท่ากับ f"https://sho.rt/{code}"
+def test_create_link(client):
+    res = create(client)
+    assert res.status_code == 201
+    body = res.json()
+    code = body["code"]
+    assert len(code) == 6
+    assert body["short_url"] == f"https://sho.rt/{code}"
 
 
-# TODO 11: test_create_rejects_bad_url_with_422
-#   URL "javascript:alert(1)" ต้องได้ 422 และ detail มีข้อความภาษาไทยอธิบายสาเหตุ
+def test_create_rejects_bad_url_with_422(client):
+    res = create(client, "javascript:alert(1)")
+    assert res.status_code == 422
+    assert res.json()["detail"]
 
 
-# TODO 12: test_redirect_307_and_count_click
-#   สร้างลิงก์ แล้ว GET /{code} ด้วย follow_redirects=False
-#   ต้องได้ 307, header location เป็น URL เดิม และ clicks ใน GET /api/links/{code} เป็น 1
+def test_redirect_307_and_count_click(client):
+    url = "https://example.com/hello"
+    code = create(client, url).json()["code"]
+    res = client.get(f"/{code}", follow_redirects=False)
+
+    assert res.status_code == 307
+    assert res.headers["location"] == url
+    assert client.get(f"/api/links/{code}").json()["clicks"] == 1
 
 
-# TODO 13: test_unknown_code_is_404
-#   GET /api/links/nope00 และ GET /nope00 ต้องได้ 404 ทั้งคู่
+def test_unknown_code_is_404(client):
+    assert client.get("/api/links/nope00").status_code == 404
+    assert client.get("/nope00", follow_redirects=False).status_code == 404
 
 
-# TODO 14: test_healthz_503_when_database_is_broken
-#   เปลี่ยน client.app.state.service.repo.path เป็น str(tmp_path) แล้ว /healthz ต้องตอบ 503
+def test_healthz_503_when_database_is_broken(client, tmp_path):
+    client.app.state.service.repo.path = str(tmp_path)
+    assert client.get("/healthz").status_code == 503
